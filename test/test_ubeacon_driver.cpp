@@ -52,9 +52,14 @@ TEST_CASE("round trip: param") {
   d.output.anchor_signal = true;
   d.output.anchor_ddoa = true;
   d.output.anchor_link_status = true;
+  d.output.imu = true;
+  d.output.attitude = true;
   d.sniff_duty_cycle = 20;
   d.update_interval_max = 5;
   d.reset_interval = 3000;
+  d.min_sync_anchor_count = 2;
+  d.min_sniff_duty_cycle = 5;
+  d.static_map_id = 3;
   roundtrip(UB_MSG_PARAM, d);
 }
 
@@ -283,12 +288,16 @@ TEST_CASE("scaling: location_result rssi / rate") {
 }
 
 TEST_CASE("scaling: param z_noise / max_acceleration") {
-  std::vector<uint8_t> payload(18, 0);
+  std::vector<uint8_t> payload(29, 0);
   payload[8] = 10;  // _z_noise -> 10 * 0.01 = 0.1m
   payload[9] = 2;   // smooth_window = 2
   payload[10] = 30; // _max_acceleration[0] -> 30 * 0.02 = 0.6
   payload[11] = 30;
-  payload[12] = 1; // -> 1 * 0.02 = 0.02
+  payload[12] = 1;    // -> 1 * 0.02 = 0.02
+  payload[18] = 2;    // min_sync_anchor_count
+  payload[19] = 5;    // min_sniff_duty_cycle
+  payload[26] = 3;    // static_map_id
+  payload[28] = 0x02; // output_attitude
   auto cap = parse_from_dev(make_up_frame(UB_MSG_PARAM, payload));
 
   REQUIRE(cap.msgs.size() == 1);
@@ -298,6 +307,32 @@ TEST_CASE("scaling: param z_noise / max_acceleration") {
   REQUIRE(d.smooth_window == 2);
   REQUIRE(d.max_acceleration[0] == Approx(0.6f));
   REQUIRE(d.max_acceleration[2] == Approx(0.02f));
+  REQUIRE(d.min_sync_anchor_count == 2);
+  REQUIRE(d.min_sniff_duty_cycle == 5);
+  REQUIRE(d.static_map_id == 3);
+  REQUIRE(d.output.imu == false);
+  REQUIRE(d.output.attitude == true);
+}
+
+TEST_CASE("param write fills hidden wire fields with firmware defaults") {
+  // 未公开的字段不能发 0：固件会把 expect_location_frequency=0 钳成 0.1Hz、
+  // 把 locate_with_all_maps=0 当作关闭。
+  // 线格式：[0..3] expect_location_frequency，[25] bit0 locate_with_all_maps
+  UBDataParam d{};
+  uint8_t frame[UB_FRAME_SIZE_MAX];
+  const int n =
+      ub_prepare_msg_to_dev(UB_MSG_WRITE_PARAM, &d, frame, sizeof(frame));
+  // 整包 29 字节，避免固件把未覆盖的尾部字段重置为默认值
+  REQUIRE(n == 3 + 1 + 2 + 29 + 1);
+  const uint8_t *payload = frame + 6;
+  float expect_location_frequency = 0;
+  std::memcpy(&expect_location_frequency, payload, sizeof(float));
+  REQUIRE(expect_location_frequency == Approx(1.0f));
+  REQUIRE((payload[25] & 0x01) == 0x01);
+  // [25] bit1 disable_anchor_data_output_with_result 与 output_delay_ms([27])
+  // 写 0，与固件默认值相同
+  REQUIRE((payload[25] & 0x02) == 0);
+  REQUIRE(payload[27] == 0);
 }
 
 TEST_CASE("layout: uwb_param wire bytes") {

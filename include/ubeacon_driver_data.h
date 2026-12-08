@@ -201,13 +201,25 @@ typedef struct {
     bool tag_pos_even_error;
     // 输出信标间链路同步状态
     bool anchor_link_status;
+    // 以下两项对应的 Imu / Attitude 消息本驱动未内置，需要时经扩展消息接收
+    // 输出 imu 原始数据，固件仅在串口波特率不低于 921600 时输出
+    bool imu;
+    // 输出姿态数据
+    bool attitude;
   } output;
-  // 未收到信标信号时周期嗅探的默认占空比，1~100
+  // 未收到信标信号时周期嗅探的默认占空比，百分比 1~100
   uint8_t sniff_duty_cycle;
   // 前后两次更新的最大间隔时间 s
   uint8_t update_interval_max;
   // 前后两次更新超过此间隔将触发滤波重置 s
   uint16_t reset_interval;
+  // 收到信号的信标数量少于此值时启用嗅探
+  uint8_t min_sync_anchor_count;
+  // 嗅探占空比下限，百分比
+  // 0~100；非零表示即使已与足够多信标同步也周期嗅探，以便发现新信标
+  uint8_t min_sniff_duty_cycle;
+  // 标签固定在某个地图活动时可指定，避免受其他地图影响，0 表示不固定
+  uint8_t static_map_id;
 } UBDataParam;
 
 // RAM 运行时工作参数

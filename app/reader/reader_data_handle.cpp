@@ -136,15 +136,19 @@ void on_frame_msg(void *arg, ub_msg_id_t msg_id, const void *msg_payload,
         "{},MSG_PARAM: {{expect_z={:.2f},z_noise={:.2f},smooth_window={},"
         "max_acceleration={},output={{tag_pos={},anchor_packet={},"
         "anchor_pos={},anchor_link_data={},anchor_signal={},anchor_ddoa={},"
-        "tag_pos_even_error={},anchor_link_status={}}},sniff_duty_cycle={},"
-        "update_interval_max={},reset_interval={}}}",
+        "tag_pos_even_error={},anchor_link_status={},imu={},attitude={}}},"
+        "sniff_duty_cycle={},update_interval_max={},reset_interval={},"
+        "min_sync_anchor_count={},min_sniff_duty_cycle={},static_map_id={}}}",
         header, data->expect_z, data->z_noise, data->smooth_window,
         vec2str(data->max_acceleration), data->output.tag_pos,
         data->output.anchor_packet, data->output.anchor_pos,
         data->output.anchor_link_data, data->output.anchor_signal,
         data->output.anchor_ddoa, data->output.tag_pos_even_error,
-        data->output.anchor_link_status, data->sniff_duty_cycle,
-        data->update_interval_max, data->reset_interval);
+        data->output.anchor_link_status, data->output.imu,
+        data->output.attitude, data->sniff_duty_cycle,
+        data->update_interval_max, data->reset_interval,
+        data->min_sync_anchor_count, data->min_sniff_duty_cycle,
+        data->static_map_id);
     break;
   }
   case UB_MSG_RUN_TIME_PARAM: {

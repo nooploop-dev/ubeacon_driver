@@ -230,9 +230,14 @@ void Ros1DataHandle::dispatch(const UBDataParam &data) {
   msg.output_anchor_ddoa = data.output.anchor_ddoa;
   msg.output_tag_pos_even_error = data.output.tag_pos_even_error;
   msg.output_anchor_link_status = data.output.anchor_link_status;
+  msg.output_imu = data.output.imu;
+  msg.output_attitude = data.output.attitude;
   msg.sniff_duty_cycle = data.sniff_duty_cycle;
   msg.update_interval_max = data.update_interval_max;
   msg.reset_interval = data.reset_interval;
+  msg.min_sync_anchor_count = data.min_sync_anchor_count;
+  msg.min_sniff_duty_cycle = data.min_sniff_duty_cycle;
+  msg.static_map_id = data.static_map_id;
   param_pub_.publish(msg);
 }
 
@@ -373,9 +378,14 @@ void Ros1DataHandle::on_param_write(const ubeacon_driver::Param::ConstPtr &msg) 
   data.output.anchor_ddoa = msg->output_anchor_ddoa;
   data.output.tag_pos_even_error = msg->output_tag_pos_even_error;
   data.output.anchor_link_status = msg->output_anchor_link_status;
+  data.output.imu = msg->output_imu;
+  data.output.attitude = msg->output_attitude;
   data.sniff_duty_cycle = msg->sniff_duty_cycle;
   data.update_interval_max = msg->update_interval_max;
   data.reset_interval = msg->reset_interval;
+  data.min_sync_anchor_count = msg->min_sync_anchor_count;
+  data.min_sniff_duty_cycle = msg->min_sniff_duty_cycle;
+  data.static_map_id = msg->static_map_id;
   main_common_send_msg(UB_MSG_WRITE_PARAM, &data, sizeof(data));
 }
 

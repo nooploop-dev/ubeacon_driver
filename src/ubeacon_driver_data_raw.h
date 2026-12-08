@@ -55,8 +55,13 @@ typedef struct {
   uint8_t pdoa_mode;
 } UBRawDataUwbParam;
 
+// 未在 UBDataParam 中公开的字段（expect_location_frequency / arg* /
+// init_point_count / map_switch_window / locate_with_all_maps /
+// disable_anchor_data_output_with_result / output_delay_ms）仍占据线上位置：
+// 读取时忽略，写入时由 to_raw 填固件默认值。驱动无状态，因此每次写参数都会把
+// 这些隐藏字段恢复为默认值。
 typedef struct {
-  uint8_t reserved[4];
+  float expect_location_frequency;
   float expect_z;
   uint8_t _z_noise; // z_noise = 0.01 * _z_noise
   uint8_t smooth_window : 4;
@@ -74,6 +79,21 @@ typedef struct {
   uint8_t sniff_duty_cycle;
   uint8_t update_interval_max;
   uint16_t reset_interval;
+  uint8_t min_sync_anchor_count;
+  uint8_t min_sniff_duty_cycle;
+  uint8_t arg0;
+  uint8_t _arg1; // arg1 = _arg1 / 200
+  uint8_t _arg2; // arg2 = _arg2 / 10
+  uint8_t init_point_count;
+  uint8_t map_switch_window;
+  uint8_t locate_with_all_maps : 1;
+  uint8_t disable_anchor_data_output_with_result : 1;
+  uint8_t : 0;
+  uint8_t static_map_id;
+  uint8_t output_delay_ms;
+  uint8_t output_imu : 1;
+  uint8_t output_attitude : 1;
+  uint8_t : 0;
 } UBRawDataParam;
 
 typedef struct {
@@ -300,14 +320,23 @@ static inline void ub_data_param_from_raw(const UBRawDataParam *raw,
   data->output.anchor_ddoa = raw->output.anchor_ddoa != 0;
   data->output.tag_pos_even_error = raw->output.tag_pos_even_error != 0;
   data->output.anchor_link_status = raw->output.anchor_link_status != 0;
+  data->output.imu = raw->output_imu != 0;
+  data->output.attitude = raw->output_attitude != 0;
   data->sniff_duty_cycle = raw->sniff_duty_cycle;
   data->update_interval_max = raw->update_interval_max;
   data->reset_interval = raw->reset_interval;
+  data->min_sync_anchor_count = raw->min_sync_anchor_count;
+  data->min_sniff_duty_cycle = raw->min_sniff_duty_cycle;
+  data->static_map_id = raw->static_map_id;
 }
 static inline void ub_data_param_to_raw(const UBDataParam *data, void *buf,
                                         int *size) {
   UBRawDataParam *raw = (UBRawDataParam *)buf;
   memset(raw, 0, sizeof(*raw));
+  // 隐藏字段：arg*/init_point_count/map_switch_window 为 0 时固件自动取默认值；
+  // 下面两个没有该规则，0 会被固件钳成 0.1Hz / 关闭，必须显式给默认值
+  raw->expect_location_frequency = 1.0f;
+  raw->locate_with_all_maps = 1;
   raw->expect_z = data->expect_z;
   raw->_z_noise = (uint8_t)ub_round_i32(data->z_noise / 0.01f);
   raw->smooth_window = data->smooth_window & 0x0F;
@@ -323,9 +352,14 @@ static inline void ub_data_param_to_raw(const UBDataParam *data, void *buf,
   raw->output.anchor_ddoa = data->output.anchor_ddoa ? 1 : 0;
   raw->output.tag_pos_even_error = data->output.tag_pos_even_error ? 1 : 0;
   raw->output.anchor_link_status = data->output.anchor_link_status ? 1 : 0;
+  raw->output_imu = data->output.imu ? 1 : 0;
+  raw->output_attitude = data->output.attitude ? 1 : 0;
   raw->sniff_duty_cycle = data->sniff_duty_cycle;
   raw->update_interval_max = data->update_interval_max;
   raw->reset_interval = data->reset_interval;
+  raw->min_sync_anchor_count = data->min_sync_anchor_count;
+  raw->min_sniff_duty_cycle = data->min_sniff_duty_cycle;
+  raw->static_map_id = data->static_map_id;
   *size = (int)sizeof(*raw);
 }
 
