@@ -79,10 +79,10 @@ bool set_user_payload(void *data, const std::string &value) {
   return true;
 }
 
-// ENCRYPT_PARAM_WRITE的密钥按32位十六进制填入
-bool set_encrypt_key(void *data, const std::string &value) {
-  auto *param = static_cast<UBDataEncryptParamWrite *>(data);
-  if (value.size() != 2 * UB_ENCRYPT_KEY_SIZE) {
+// 密钥按两倍字节数的十六进制填入
+template <std::size_t N>
+bool parse_key(const std::string &value, uint8_t (&key)[N]) {
+  if (value.size() != 2 * N) {
     return false;
   }
   for (char c : value) {
@@ -90,11 +90,22 @@ bool set_encrypt_key(void *data, const std::string &value) {
       return false;
     }
   }
-  for (int i = 0; i < UB_ENCRYPT_KEY_SIZE; i++) {
-    param->new_key[i] =
-        (uint8_t)std::stoul(value.substr(2 * i, 2), nullptr, 16);
+  for (std::size_t i = 0; i < N; i++) {
+    key[i] = (uint8_t)std::stoul(value.substr(2 * i, 2), nullptr, 16);
   }
   return true;
+}
+
+bool set_encrypt_key(void *data, const std::string &value) {
+  return parse_key(value, static_cast<UBDataEncryptParamWrite *>(data)->new_key);
+}
+
+bool set_lock_old_key(void *data, const std::string &value) {
+  return parse_key(value, static_cast<UBDataLockParamWrite *>(data)->old_key);
+}
+
+bool set_lock_new_key(void *data, const std::string &value) {
+  return parse_key(value, static_cast<UBDataLockParamWrite *>(data)->new_key);
 }
 
 struct Msg {
@@ -114,6 +125,11 @@ const std::vector<Msg> &messages() {
         FIELD(UBDataRestart, only_restart_when_need)}},
       {"find", UB_MSG_FIND, sizeof(UBDataFind), {FIELD(UBDataFind, duration)}},
       {"reset_param", UB_MSG_RESET_PARAM, 0, {}},
+      {"lock_param_write",
+       UB_MSG_LOCK_PARAM_WRITE,
+       sizeof(UBDataLockParamWrite),
+       {Field{"old_key", set_lock_old_key},
+        Field{"new_key", set_lock_new_key}}},
       {"encrypt_param_write",
        UB_MSG_ENCRYPT_PARAM_WRITE,
        sizeof(UBDataEncryptParamWrite),

@@ -145,6 +145,13 @@ void on_frame_msg(void *arg, ub_msg_id_t msg_id, const void *msg_payload,
     spdlog::info("{},MSG_FIND: {{duration={}}}", header, data->duration);
     break;
   }
+  case UB_MSG_LOCK_PARAM: {
+    auto data = get_data<UBDataLockParam>(msg_payload, msg_payload_size);
+    spdlog::info("{},MSG_LOCK_PARAM: {{success={},too_frequent={},key={}}}",
+                 header, data->success, data->too_frequent,
+                 data2hex(data->key, UB_LOCK_KEY_SIZE));
+    break;
+  }
   case UB_MSG_ENCRYPT_PARAM: {
     auto data = get_data<UBDataEncryptParam>(msg_payload, msg_payload_size);
     spdlog::info("{},MSG_ENCRYPT_PARAM: {{success={},too_frequent={},key={}}}",
@@ -260,7 +267,7 @@ void on_frame_msg(void *arg, ub_msg_id_t msg_id, const void *msg_payload,
         "firmware={{series={},version={}}},uid={},"
         "recent_error={{rx_sts={},rx_data={},global_time={},"
         "peer_global_time={},peer_local_time={}}},"
-        "warn={{rtos={},mcu={},uwb={}}}}}",
+        "warn={{rtos={},mcu={},uwb={}}},locked={}}}",
         header, data->battery_percent, data->battery_charging,
         data->battery_voltage, data->need_restart, data->reset_info_dirty,
         data->assert_info_dirty, data->restart_cnt, data->user_request_sleep,
@@ -275,7 +282,7 @@ void on_frame_msg(void *arg, ub_msg_id_t msg_id, const void *msg_payload,
         data->recent_global_time_error_occurred,
         data->recent_peer_global_time_error_occurred,
         data->recent_peer_local_time_error_occurred, data->rtos_warn,
-        data->mcu_warn, data->uwb_warn);
+        data->mcu_warn, data->uwb_warn, data->locked);
     foxglove_viz::publish(*data);
     break;
   }

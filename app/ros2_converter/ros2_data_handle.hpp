@@ -18,6 +18,8 @@
 #include <ubeacon_driver/msg/iic_interface_param.hpp>
 #include <ubeacon_driver/msg/imu.hpp>
 #include <ubeacon_driver/msg/location_result.hpp>
+#include <ubeacon_driver/msg/lock_param.hpp>
+#include <ubeacon_driver/msg/lock_param_write.hpp>
 #include <ubeacon_driver/msg/map_measurement.hpp>
 #include <ubeacon_driver/msg/param.hpp>
 #include <ubeacon_driver/msg/peripheral_config.hpp>
@@ -67,12 +69,15 @@ private:
   void dispatch(const UBDataTwrParam &data);
   void dispatch(const UBDataTwrResult &data);
   void dispatch(const UBDataEncryptParam &data);
+  void dispatch(const UBDataLockParam &data);
 
   // 用户 -> 设备(v)，订阅话题后发送给设备
   void on_find(const ubeacon_driver::msg::Find::SharedPtr msg);
   void on_restart(const ubeacon_driver::msg::Restart::SharedPtr msg);
   void on_encrypt_param_write(
       const ubeacon_driver::msg::EncryptParamWrite::SharedPtr msg);
+  void
+  on_lock_param_write(const ubeacon_driver::msg::LockParamWrite::SharedPtr msg);
   void
   on_state_control(const ubeacon_driver::msg::StateControl::SharedPtr msg);
   void
@@ -145,11 +150,14 @@ private:
   rclcpp::Publisher<ubeacon_driver::msg::TwrResult>::SharedPtr twr_result_pub_;
   rclcpp::Publisher<ubeacon_driver::msg::EncryptParam>::SharedPtr
       encrypt_param_pub_;
+  rclcpp::Publisher<ubeacon_driver::msg::LockParam>::SharedPtr lock_param_pub_;
 
   rclcpp::Subscription<ubeacon_driver::msg::Find>::SharedPtr find_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::Restart>::SharedPtr restart_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::EncryptParamWrite>::SharedPtr
       encrypt_param_write_sub_;
+  rclcpp::Subscription<ubeacon_driver::msg::LockParamWrite>::SharedPtr
+      lock_param_write_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::StateControl>::SharedPtr
       state_control_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::ZMeasurement>::SharedPtr

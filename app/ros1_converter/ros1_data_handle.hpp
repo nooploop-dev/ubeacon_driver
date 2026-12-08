@@ -18,6 +18,8 @@
 #include <ubeacon_driver/IicInterfaceParam.h>
 #include <ubeacon_driver/Imu.h>
 #include <ubeacon_driver/LocationResult.h>
+#include <ubeacon_driver/LockParam.h>
+#include <ubeacon_driver/LockParamWrite.h>
 #include <ubeacon_driver/MapMeasurement.h>
 #include <ubeacon_driver/Param.h>
 #include <ubeacon_driver/PeripheralConfig.h>
@@ -67,12 +69,14 @@ private:
   void dispatch(const UBDataTwrParam &data);
   void dispatch(const UBDataTwrResult &data);
   void dispatch(const UBDataEncryptParam &data);
+  void dispatch(const UBDataLockParam &data);
 
   // 用户 -> 设备(v)，订阅话题后发送给设备
   void on_find(const ubeacon_driver::Find::ConstPtr &msg);
   void on_restart(const ubeacon_driver::Restart::ConstPtr &msg);
   void on_encrypt_param_write(
       const ubeacon_driver::EncryptParamWrite::ConstPtr &msg);
+  void on_lock_param_write(const ubeacon_driver::LockParamWrite::ConstPtr &msg);
   void on_state_control(const ubeacon_driver::StateControl::ConstPtr &msg);
   void on_z_measurement(const ubeacon_driver::ZMeasurement::ConstPtr &msg);
   void on_map_measurement(const ubeacon_driver::MapMeasurement::ConstPtr &msg);
@@ -121,10 +125,12 @@ private:
   ros::Publisher twr_param_pub_;
   ros::Publisher twr_result_pub_;
   ros::Publisher encrypt_param_pub_;
+  ros::Publisher lock_param_pub_;
 
   ros::Subscriber find_sub_;
   ros::Subscriber restart_sub_;
   ros::Subscriber encrypt_param_write_sub_;
+  ros::Subscriber lock_param_write_sub_;
   ros::Subscriber state_control_sub_;
   ros::Subscriber z_measurement_sub_;
   ros::Subscriber map_measurement_sub_;

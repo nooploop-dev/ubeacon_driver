@@ -8,7 +8,7 @@
 
 using Catch::Approx;
 
-// 心跳线格式共 16 字节：
+// 心跳线格式共 17 字节：
 //   [0] battery_percent:7 | battery_charging:1
 //   [1] need_restart / reset_info_dirty / assert_info_dirty / restart_cnt:3 /
 //       user_request_sleep / hardware_enabled_motion
@@ -18,7 +18,20 @@ using Catch::Approx;
 //   [8..13] uid[6]
 //   [14] _battery_voltage
 //   [15] recent_*_error_occurred / rtos_warn / mcu_warn / uwb_warn
-static constexpr int kHeartbeatRawSize = 16;
+//   [16] locked（2.15.0.14 起追加，更早的固件只发前 16 字节）
+static constexpr int kHeartbeatRawSize = 17;
+
+TEST_CASE("pre-2.15.0.14 heartbeat without the locked byte reads unlocked") {
+  std::vector<uint8_t> payload(kHeartbeatRawSize - 1, 0);
+  payload[15] = 0xE0; // rtos_warn / mcu_warn / uwb_warn
+  auto cap = parse_from_dev(make_up_frame(UB_MSG_HEARTBEAT, payload));
+
+  REQUIRE(cap.msgs.size() == 1);
+  const auto &d =
+      *reinterpret_cast<const UBDataHeartbeat *>(cap.msgs[0].data.data());
+  REQUIRE(d.uwb_warn == true);
+  REQUIRE(d.locked == false);
+}
 
 TEST_CASE("old firmware: short payload is zero-filled") {
   // 只发前 4 个字节，尾部字段（版本号、uid、电压）应被补零而不是读到脏数据

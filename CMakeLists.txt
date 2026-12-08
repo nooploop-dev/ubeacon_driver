@@ -103,6 +103,8 @@ if(UB_BUILD_ROS1)
             IicInterfaceParam.msg
             Imu.msg
             LocationResult.msg
+            LockParam.msg
+            LockParamWrite.msg
             MapMeasurement.msg
             Param.msg
             PeripheralConfig.msg
@@ -148,6 +150,8 @@ if(UB_BUILD_ROS2)
             "msg/IicInterfaceParam.msg"
             "msg/Imu.msg"
             "msg/LocationResult.msg"
+            "msg/LockParam.msg"
+            "msg/LockParamWrite.msg"
             "msg/MapMeasurement.msg"
             "msg/Param.msg"
             "msg/PeripheralConfig.msg"

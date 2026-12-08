@@ -37,6 +37,21 @@ TEST_CASE("round trip: encrypt_param") {
   roundtrip_to_user(UB_MSG_ENCRYPT_PARAM, r);
 }
 
+TEST_CASE("round trip: lock_param") {
+  // 同一 id 在两个方向上对应不同结构
+  UBDataLockParamWrite w{};
+  for (int i = 0; i < UB_LOCK_KEY_SIZE; ++i) {
+    w.old_key[i] = static_cast<uint8_t>(0x10 + i);
+    w.new_key[i] = static_cast<uint8_t>(0xB0 + i);
+  }
+  roundtrip_to_dev(UB_MSG_LOCK_PARAM_WRITE, w);
+
+  UBDataLockParam r{};
+  r.success = true;
+  std::memcpy(r.key, w.new_key, sizeof(r.key));
+  roundtrip_to_user(UB_MSG_LOCK_PARAM, r);
+}
+
 TEST_CASE("round trip: param") {
   UBDataParam d{};
   d.expect_z = 1.2f;
@@ -167,6 +182,7 @@ TEST_CASE("round trip: heartbeat") {
   d.recent_global_time_error_occurred = true;
   d.recent_peer_local_time_error_occurred = true;
   d.mcu_warn = true;
+  d.locked = true;
   roundtrip_to_user(UB_MSG_HEARTBEAT, d);
 }
 
@@ -396,10 +412,11 @@ TEST_CASE("scaling: location_result field positions") {
 }
 
 TEST_CASE("scaling: heartbeat flag bit positions") {
-  std::vector<uint8_t> payload(16, 0);
+  std::vector<uint8_t> payload(17, 0);
   payload[1] = 0xC0;  // bit6 user_request_sleep, bit7 hardware_enabled_motion
   payload[2] = 0xE0;  // bit5..7 hardware_enabled_baro / imu / gnss
   payload[15] = 0xE0; // bit5..7 rtos_warn / mcu_warn / uwb_warn
+  payload[16] = 0x01; // bit0 locked
   auto cap = parse_from_dev(make_up_frame(UB_MSG_HEARTBEAT, payload));
 
   REQUIRE(cap.msgs.size() == 1);
@@ -417,6 +434,7 @@ TEST_CASE("scaling: heartbeat flag bit positions") {
   REQUIRE(d.rtos_warn == true);
   REQUIRE(d.mcu_warn == true);
   REQUIRE(d.uwb_warn == true);
+  REQUIRE(d.locked == true);
 }
 
 TEST_CASE("scaling: anchor2tag_signal location_mode and int8 ppm") {
@@ -586,6 +604,51 @@ TEST_CASE("scaling: encrypt_param flag bit positions") {
   REQUIRE(ok.too_frequent == false);
   REQUIRE(ok.key[0] == 0x5A);
   REQUIRE(ok.key[UB_ENCRYPT_KEY_SIZE - 1] == 0xA5);
+}
+
+TEST_CASE("lock_param_write puts old_key before new_key") {
+  UBDataLockParamWrite d{};
+  for (int i = 0; i < UB_LOCK_KEY_SIZE; ++i) {
+    d.old_key[i] = static_cast<uint8_t>(i + 1);
+    d.new_key[i] = static_cast<uint8_t>(0x80 + i);
+  }
+  uint8_t frame[UB_FRAME_SIZE_MAX];
+  const int n = ub_prepare_msg_to_dev(UB_MSG_LOCK_PARAM_WRITE, &d, frame,
+                                      sizeof(frame));
+  REQUIRE(n > 0);
+  // sof(1) + size(2) + frame_id(1) + msg id(1) + msg size(1) 之后是 payload
+  REQUIRE(frame[4] == 17);
+  REQUIRE((frame[5] & 0x7F) == 2 * UB_LOCK_KEY_SIZE);
+  const uint8_t *payload = frame + 6;
+  for (int i = 0; i < UB_LOCK_KEY_SIZE; ++i) {
+    REQUIRE(payload[i] == i + 1);
+    REQUIRE(payload[UB_LOCK_KEY_SIZE + i] == 0x80 + i);
+  }
+}
+
+TEST_CASE("scaling: lock_param flag bit positions") {
+  // 线格式 17 字节：[0] bit0 success, bit1 too_frequent  [1..16] key
+  std::vector<uint8_t> payload(1 + UB_LOCK_KEY_SIZE, 0);
+  payload[0] = 0x02;
+  auto cap = parse_from_dev(make_up_frame(UB_MSG_LOCK_PARAM, payload));
+  REQUIRE(cap.msgs.size() == 1);
+  REQUIRE(cap.msgs[0].data.size() == sizeof(UBDataLockParam));
+  const auto &rejected =
+      *reinterpret_cast<const UBDataLockParam *>(cap.msgs[0].data.data());
+  REQUIRE(rejected.success == false);
+  REQUIRE(rejected.too_frequent == true);
+
+  payload[0] = 0x01;
+  payload[1] = 0x5A;
+  payload[UB_LOCK_KEY_SIZE] = 0xA5;
+  cap = parse_from_dev(make_up_frame(UB_MSG_LOCK_PARAM, payload));
+  REQUIRE(cap.msgs.size() == 1);
+  const auto &ok =
+      *reinterpret_cast<const UBDataLockParam *>(cap.msgs[0].data.data());
+  REQUIRE(ok.success == true);
+  REQUIRE(ok.too_frequent == false);
+  REQUIRE(ok.key[0] == 0x5A);
+  REQUIRE(ok.key[UB_LOCK_KEY_SIZE - 1] == 0xA5);
 }
 
 TEST_CASE("scaling: twr_param field positions") {

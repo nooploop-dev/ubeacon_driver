@@ -58,6 +58,8 @@ Ros1DataHandle::Ros1DataHandle(ros::NodeHandle *nh) : nh_(nh) {
       nh_->advertise<ubeacon_driver::TwrResult>("twr_result", 50);
   encrypt_param_pub_ =
       nh_->advertise<ubeacon_driver::EncryptParam>("encrypt_param", 50);
+  lock_param_pub_ =
+      nh_->advertise<ubeacon_driver::LockParam>("lock_param", 50);
 
   // 用户 -> 设备(v)
   find_sub_ = nh_->subscribe("find", 50, &Ros1DataHandle::on_find, this);
@@ -66,6 +68,8 @@ Ros1DataHandle::Ros1DataHandle(ros::NodeHandle *nh) : nh_(nh) {
   encrypt_param_write_sub_ =
       nh_->subscribe("encrypt_param_write", 50,
                      &Ros1DataHandle::on_encrypt_param_write, this);
+  lock_param_write_sub_ = nh_->subscribe(
+      "lock_param_write", 50, &Ros1DataHandle::on_lock_param_write, this);
   state_control_sub_ = nh_->subscribe(
       "state_control", 50, &Ros1DataHandle::on_state_control, this);
   z_measurement_sub_ = nh_->subscribe(
@@ -168,6 +172,7 @@ void Ros1DataHandle::dispatch(const UBDataHeartbeat &data) {
   msg.rtos_warn = data.rtos_warn;
   msg.mcu_warn = data.mcu_warn;
   msg.uwb_warn = data.uwb_warn;
+  msg.locked = data.locked;
   heartbeat_pub_.publish(msg);
 }
 
@@ -420,6 +425,14 @@ void Ros1DataHandle::dispatch(const UBDataEncryptParam &data) {
   encrypt_param_pub_.publish(msg);
 }
 
+void Ros1DataHandle::dispatch(const UBDataLockParam &data) {
+  ubeacon_driver::LockParam msg;
+  msg.success = data.success;
+  msg.too_frequent = data.too_frequent;
+  std::memcpy(msg.key.data(), data.key, sizeof(data.key));
+  lock_param_pub_.publish(msg);
+}
+
 // ---------------- 用户 -> 设备(v) ----------------
 
 void Ros1DataHandle::on_find(const ubeacon_driver::Find::ConstPtr &msg) {
@@ -440,6 +453,14 @@ void Ros1DataHandle::on_encrypt_param_write(
   UBDataEncryptParamWrite data{};
   std::memcpy(data.new_key, msg->new_key.data(), sizeof(data.new_key));
   main_common_send_msg(UB_MSG_ENCRYPT_PARAM_WRITE, &data, sizeof(data));
+}
+
+void Ros1DataHandle::on_lock_param_write(
+    const ubeacon_driver::LockParamWrite::ConstPtr &msg) {
+  UBDataLockParamWrite data{};
+  std::memcpy(data.old_key, msg->old_key.data(), sizeof(data.old_key));
+  std::memcpy(data.new_key, msg->new_key.data(), sizeof(data.new_key));
+  main_common_send_msg(UB_MSG_LOCK_PARAM_WRITE, &data, sizeof(data));
 }
 
 void Ros1DataHandle::on_state_control(
@@ -661,6 +682,9 @@ void Ros1DataHandle::on_frame_msg(void *arg, ub_msg_id_t msg_id,
     break;
   case UB_MSG_ENCRYPT_PARAM:
     self->dispatch(*static_cast<const UBDataEncryptParam *>(data));
+    break;
+  case UB_MSG_LOCK_PARAM:
+    self->dispatch(*static_cast<const UBDataLockParam *>(data));
     break;
   default:
     break;

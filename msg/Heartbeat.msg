@@ -29,3 +29,4 @@ bool recent_peer_local_time_error_occurred
 bool rtos_warn
 bool mcu_warn
 bool uwb_warn
+bool locked              # 是否设置了无线配置锁定

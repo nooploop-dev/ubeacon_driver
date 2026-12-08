@@ -82,6 +82,8 @@ Ros2DataHandle::Ros2DataHandle(const rclcpp::Node::SharedPtr &node)
   encrypt_param_pub_ =
       node_->create_publisher<ubeacon_driver::msg::EncryptParam>(
           "~/encrypt_param", 50);
+  lock_param_pub_ = node_->create_publisher<ubeacon_driver::msg::LockParam>(
+      "~/lock_param", 50);
 
   // 用户 -> 设备(v)
   find_sub_ = node_->create_subscription<ubeacon_driver::msg::Find>(
@@ -92,6 +94,10 @@ Ros2DataHandle::Ros2DataHandle(const rclcpp::Node::SharedPtr &node)
       node_->create_subscription<ubeacon_driver::msg::EncryptParamWrite>(
           "~/encrypt_param_write", 50,
           std::bind(&Ros2DataHandle::on_encrypt_param_write, this, _1));
+  lock_param_write_sub_ =
+      node_->create_subscription<ubeacon_driver::msg::LockParamWrite>(
+          "~/lock_param_write", 50,
+          std::bind(&Ros2DataHandle::on_lock_param_write, this, _1));
   state_control_sub_ =
       node_->create_subscription<ubeacon_driver::msg::StateControl>(
           "~/state_control", 50,
@@ -215,6 +221,7 @@ void Ros2DataHandle::dispatch(const UBDataHeartbeat &data) {
   msg.rtos_warn = data.rtos_warn;
   msg.mcu_warn = data.mcu_warn;
   msg.uwb_warn = data.uwb_warn;
+  msg.locked = data.locked;
   heartbeat_pub_->publish(msg);
 }
 
@@ -467,6 +474,14 @@ void Ros2DataHandle::dispatch(const UBDataEncryptParam &data) {
   encrypt_param_pub_->publish(msg);
 }
 
+void Ros2DataHandle::dispatch(const UBDataLockParam &data) {
+  ubeacon_driver::msg::LockParam msg;
+  msg.success = data.success;
+  msg.too_frequent = data.too_frequent;
+  std::memcpy(msg.key.data(), data.key, sizeof(data.key));
+  lock_param_pub_->publish(msg);
+}
+
 // ---------------- 用户 -> 设备(v) ----------------
 
 void Ros2DataHandle::on_find(const ubeacon_driver::msg::Find::SharedPtr msg) {
@@ -488,6 +503,14 @@ void Ros2DataHandle::on_encrypt_param_write(
   UBDataEncryptParamWrite data{};
   std::memcpy(data.new_key, msg->new_key.data(), sizeof(data.new_key));
   main_common_send_msg(UB_MSG_ENCRYPT_PARAM_WRITE, &data, sizeof(data));
+}
+
+void Ros2DataHandle::on_lock_param_write(
+    const ubeacon_driver::msg::LockParamWrite::SharedPtr msg) {
+  UBDataLockParamWrite data{};
+  std::memcpy(data.old_key, msg->old_key.data(), sizeof(data.old_key));
+  std::memcpy(data.new_key, msg->new_key.data(), sizeof(data.new_key));
+  main_common_send_msg(UB_MSG_LOCK_PARAM_WRITE, &data, sizeof(data));
 }
 
 void Ros2DataHandle::on_state_control(
@@ -711,6 +734,9 @@ void Ros2DataHandle::on_frame_msg(void *arg, ub_msg_id_t msg_id,
     break;
   case UB_MSG_ENCRYPT_PARAM:
     self->dispatch(*static_cast<const UBDataEncryptParam *>(data));
+    break;
+  case UB_MSG_LOCK_PARAM:
+    self->dispatch(*static_cast<const UBDataLockParam *>(data));
     break;
   default:
     break;

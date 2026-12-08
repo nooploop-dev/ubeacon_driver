@@ -22,6 +22,9 @@ enum {
   UB_MSG_FIND = 3,        // v^
   UB_MSG_RESET_PARAM = 4, // v^
 
+  UB_MSG_LOCK_PARAM_WRITE = 17,                // v
+  UB_MSG_LOCK_PARAM = UB_MSG_LOCK_PARAM_WRITE, // ^
+
   UB_MSG_ENCRYPT_PARAM_WRITE = 18,                   // v
   UB_MSG_ENCRYPT_PARAM = UB_MSG_ENCRYPT_PARAM_WRITE, // ^
 
@@ -94,6 +97,7 @@ enum {
 #define UB_ANCHOR2TAG_DDOA_DATA_MAX 10
 #define UB_USER_DATA_PAYLOAD_MAX 64
 #define UB_ENCRYPT_KEY_SIZE 16
+#define UB_LOCK_KEY_SIZE 16
 
 // 重启设备，部分配置参数变更后需要重启才会生效
 typedef struct {
@@ -125,6 +129,26 @@ typedef struct {
   bool too_frequent;
   uint8_t key[UB_ENCRYPT_KEY_SIZE];
 } UBDataEncryptParam;
+
+// 锁定无线配置，立即生效：锁定后经 uwb 收到的消息只执行只读查询、诊断信息
+// 清除、寻找设备、用户数传与本消息，其余一律丢弃；经串口、IIC 的消息不受限制。
+// 只能在 uwb 通信已加密时设置，否则写入失败；取消加密时锁定一并清除。与上一次
+// 写请求（含被拒绝的）间隔不超过 500ms 时设备拒绝写入。2.15.0.14 起的固件支持
+typedef struct {
+  // 经 uwb 写入时须等于当前锁定密钥；经串口、IIC 写入时不校验
+  uint8_t old_key[UB_LOCK_KEY_SIZE];
+  // 全零表示解锁
+  uint8_t new_key[UB_LOCK_KEY_SIZE];
+} UBDataLockParamWrite;
+
+// LockParamWrite 的回包
+typedef struct {
+  // 写入成功时 key 为新密钥，失败时 key 为全零
+  bool success;
+  // 因写请求间隔过短被拒绝
+  bool too_frequent;
+  uint8_t key[UB_LOCK_KEY_SIZE];
+} UBDataLockParam;
 
 // ROM 工作参数
 typedef struct {
@@ -315,6 +339,8 @@ typedef struct {
   bool rtos_warn;
   bool mcu_warn;
   bool uwb_warn;
+  // 是否设置了无线配置锁定，见 UBDataLockParamWrite
+  bool locked;
 } UBDataHeartbeat;
 
 // 用户数传
