@@ -22,6 +22,7 @@
 #include <ubeacon_driver/msg/uart_interface_param.hpp>
 #include <ubeacon_driver/msg/user_data.hpp>
 #include <ubeacon_driver/msg/uwb_interface_param.hpp>
+#include <ubeacon_driver/msg/uwb_param.hpp>
 #include <ubeacon_driver/msg/z_measurement.hpp>
 
 class Ros2DataHandle {
@@ -42,6 +43,7 @@ private:
   void dispatch(const UBDataAnchorPos &data);
   void dispatch(const UBDataGlobalTimeStatus &data);
   void dispatch(const UBDataUserData &data);
+  void dispatch(const UBDataUwbParam &data);
   void dispatch(const UBDataParam &data);
   void dispatch(const UBDataRunTimeParam &data);
   void dispatch(const UBDataInterfaceParam &data);
@@ -61,6 +63,8 @@ private:
   on_map_measurement(const ubeacon_driver::msg::MapMeasurement::SharedPtr msg);
   void
   on_user_data_to_device(const ubeacon_driver::msg::UserData::SharedPtr msg);
+  void on_uwb_param_read(const std_msgs::msg::Empty::SharedPtr msg);
+  void on_uwb_param_write(const ubeacon_driver::msg::UwbParam::SharedPtr msg);
   void on_param_read(const std_msgs::msg::Empty::SharedPtr msg);
   void on_param_write(const ubeacon_driver::msg::Param::SharedPtr msg);
   void on_run_time_param_read(const std_msgs::msg::Empty::SharedPtr msg);
@@ -90,6 +94,7 @@ private:
       global_time_status_pub_;
   rclcpp::Publisher<ubeacon_driver::msg::UserData>::SharedPtr
       user_data_from_device_pub_;
+  rclcpp::Publisher<ubeacon_driver::msg::UwbParam>::SharedPtr uwb_param_pub_;
   rclcpp::Publisher<ubeacon_driver::msg::Param>::SharedPtr param_pub_;
   rclcpp::Publisher<ubeacon_driver::msg::RunTimeParam>::SharedPtr
       run_time_param_pub_;
@@ -114,6 +119,9 @@ private:
       map_measurement_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::UserData>::SharedPtr
       user_data_to_device_sub_;
+  rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr uwb_param_read_sub_;
+  rclcpp::Subscription<ubeacon_driver::msg::UwbParam>::SharedPtr
+      uwb_param_write_sub_;
   rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr param_read_sub_;
   rclcpp::Subscription<ubeacon_driver::msg::Param>::SharedPtr param_write_sub_;
   rclcpp::Subscription<std_msgs::msg::Empty>::SharedPtr

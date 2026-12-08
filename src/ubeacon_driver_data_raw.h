@@ -40,6 +40,22 @@ typedef struct {
 } UBRawDataFind;
 
 typedef struct {
+  uint8_t chan;
+  uint8_t tx_plen;
+  uint8_t rx_pac;
+  uint8_t tx_code;
+  uint8_t rx_code;
+  uint8_t sfd_type;
+  uint8_t data_rate;
+  uint8_t phr_mode;
+  uint8_t phr_rate;
+  uint16_t sfd_timeout;
+  uint8_t sts_mode;
+  uint8_t sts_len;
+  uint8_t pdoa_mode;
+} UBRawDataUwbParam;
+
+typedef struct {
   uint8_t reserved[4];
   float expect_z;
   uint8_t _z_noise; // z_noise = 0.01 * _z_noise
@@ -229,6 +245,42 @@ static inline void ub_data_find_to_raw(const UBDataFind *data, void *buf,
   UBRawDataFind *raw = (UBRawDataFind *)buf;
   memset(raw, 0, sizeof(*raw));
   raw->duration = data->duration;
+  *size = (int)sizeof(*raw);
+}
+
+static inline void ub_data_uwb_param_from_raw(const UBRawDataUwbParam *raw,
+                                              UBDataUwbParam *data) {
+  data->chan = raw->chan;
+  data->tx_plen = raw->tx_plen;
+  data->rx_pac = raw->rx_pac;
+  data->tx_code = raw->tx_code;
+  data->rx_code = raw->rx_code;
+  data->sfd_type = raw->sfd_type;
+  data->data_rate = raw->data_rate;
+  data->phr_mode = raw->phr_mode;
+  data->phr_rate = raw->phr_rate;
+  data->sfd_timeout = raw->sfd_timeout;
+  data->sts_mode = raw->sts_mode;
+  data->sts_len = raw->sts_len;
+  data->pdoa_mode = raw->pdoa_mode;
+}
+static inline void ub_data_uwb_param_to_raw(const UBDataUwbParam *data,
+                                            void *buf, int *size) {
+  UBRawDataUwbParam *raw = (UBRawDataUwbParam *)buf;
+  memset(raw, 0, sizeof(*raw));
+  raw->chan = data->chan;
+  raw->tx_plen = data->tx_plen;
+  raw->rx_pac = data->rx_pac;
+  raw->tx_code = data->tx_code;
+  raw->rx_code = data->rx_code;
+  raw->sfd_type = data->sfd_type;
+  raw->data_rate = data->data_rate;
+  raw->phr_mode = data->phr_mode;
+  raw->phr_rate = data->phr_rate;
+  raw->sfd_timeout = data->sfd_timeout;
+  raw->sts_mode = data->sts_mode;
+  raw->sts_len = data->sts_len;
+  raw->pdoa_mode = data->pdoa_mode;
   *size = (int)sizeof(*raw);
 }
 

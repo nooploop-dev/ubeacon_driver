@@ -108,6 +108,7 @@ if(UB_BUILD_ROS1)
             UartInterfaceParam.msg
             UserData.msg
             UwbInterfaceParam.msg
+            UwbParam.msg
             ZMeasurement.msg
     )
     generate_messages(DEPENDENCIES std_msgs)
@@ -143,6 +144,7 @@ if(UB_BUILD_ROS2)
             "msg/UartInterfaceParam.msg"
             "msg/UserData.msg"
             "msg/UwbInterfaceParam.msg"
+            "msg/UwbParam.msg"
             "msg/ZMeasurement.msg"
             DEPENDENCIES
             std_msgs

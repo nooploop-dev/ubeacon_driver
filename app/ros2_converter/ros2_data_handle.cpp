@@ -36,6 +36,8 @@ Ros2DataHandle::Ros2DataHandle(const rclcpp::Node::SharedPtr &node)
   user_data_from_device_pub_ =
       node_->create_publisher<ubeacon_driver::msg::UserData>(
           "~/user_data_from_device", 50);
+  uwb_param_pub_ = node_->create_publisher<ubeacon_driver::msg::UwbParam>(
+      "~/uwb_param", 50);
   param_pub_ =
       node_->create_publisher<ubeacon_driver::msg::Param>("~/param", 50);
   run_time_param_pub_ =
@@ -78,6 +80,13 @@ Ros2DataHandle::Ros2DataHandle(const rclcpp::Node::SharedPtr &node)
       node_->create_subscription<ubeacon_driver::msg::UserData>(
           "~/user_data_to_device", 50,
           std::bind(&Ros2DataHandle::on_user_data_to_device, this, _1));
+  uwb_param_read_sub_ = node_->create_subscription<std_msgs::msg::Empty>(
+      "~/uwb_param_read", 50,
+      std::bind(&Ros2DataHandle::on_uwb_param_read, this, _1));
+  uwb_param_write_sub_ =
+      node_->create_subscription<ubeacon_driver::msg::UwbParam>(
+          "~/uwb_param_write", 50,
+          std::bind(&Ros2DataHandle::on_uwb_param_write, this, _1));
   param_read_sub_ = node_->create_subscription<std_msgs::msg::Empty>(
       "~/param_read", 50, std::bind(&Ros2DataHandle::on_param_read, this, _1));
   param_write_sub_ = node_->create_subscription<ubeacon_driver::msg::Param>(
@@ -224,6 +233,24 @@ void Ros2DataHandle::dispatch(const UBDataUserData &data) {
   user_data_from_device_pub_->publish(msg);
 }
 
+void Ros2DataHandle::dispatch(const UBDataUwbParam &data) {
+  ubeacon_driver::msg::UwbParam msg;
+  msg.chan = data.chan;
+  msg.tx_plen = data.tx_plen;
+  msg.rx_pac = data.rx_pac;
+  msg.tx_code = data.tx_code;
+  msg.rx_code = data.rx_code;
+  msg.sfd_type = data.sfd_type;
+  msg.data_rate = data.data_rate;
+  msg.phr_mode = data.phr_mode;
+  msg.phr_rate = data.phr_rate;
+  msg.sfd_timeout = data.sfd_timeout;
+  msg.sts_mode = data.sts_mode;
+  msg.sts_len = data.sts_len;
+  msg.pdoa_mode = data.pdoa_mode;
+  uwb_param_pub_->publish(msg);
+}
+
 void Ros2DataHandle::dispatch(const UBDataParam &data) {
   ubeacon_driver::msg::Param msg;
   msg.expect_z = data.expect_z;
@@ -339,6 +366,31 @@ void Ros2DataHandle::on_user_data_to_device(
   main_common_send_msg(UB_MSG_USER_DATA, &data, sizeof(data));
 }
 
+void Ros2DataHandle::on_uwb_param_read(
+    const std_msgs::msg::Empty::SharedPtr msg) {
+  (void)msg;
+  main_common_send_msg(UB_MSG_READ_UWB_PARAM, nullptr, 0);
+}
+
+void Ros2DataHandle::on_uwb_param_write(
+    const ubeacon_driver::msg::UwbParam::SharedPtr msg) {
+  UBDataUwbParam data{};
+  data.chan = msg->chan;
+  data.tx_plen = msg->tx_plen;
+  data.rx_pac = msg->rx_pac;
+  data.tx_code = msg->tx_code;
+  data.rx_code = msg->rx_code;
+  data.sfd_type = msg->sfd_type;
+  data.data_rate = msg->data_rate;
+  data.phr_mode = msg->phr_mode;
+  data.phr_rate = msg->phr_rate;
+  data.sfd_timeout = msg->sfd_timeout;
+  data.sts_mode = msg->sts_mode;
+  data.sts_len = msg->sts_len;
+  data.pdoa_mode = msg->pdoa_mode;
+  main_common_send_msg(UB_MSG_WRITE_UWB_PARAM, &data, sizeof(data));
+}
+
 void Ros2DataHandle::on_param_read(const std_msgs::msg::Empty::SharedPtr msg) {
   (void)msg;
   main_common_send_msg(UB_MSG_READ_PARAM, nullptr, 0);
@@ -439,6 +491,9 @@ void Ros2DataHandle::on_frame_msg(void *arg, ub_msg_id_t msg_id,
     break;
   case UB_MSG_USER_DATA:
     self->dispatch(*static_cast<const UBDataUserData *>(data));
+    break;
+  case UB_MSG_UWB_PARAM:
+    self->dispatch(*static_cast<const UBDataUwbParam *>(data));
     break;
   case UB_MSG_PARAM:
     self->dispatch(*static_cast<const UBDataParam *>(data));

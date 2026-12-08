@@ -265,6 +265,7 @@ ros2 topic echo /ubeacon_driver/location_result     # ROS2
 | `~/anchor_ddoas` | `AnchorDdoas` | 标签到信标间的距离差 |
 | `~/global_time_status` | `GlobalTimeStatus` | 全局时间同步状态 |
 | `~/heartbeat` | `Heartbeat` | 设备心跳/状态信息 |
+| `~/uwb_param` | `UwbParam` | uwb 射频参数 |
 | `~/param` | `Param` | ROM 工作参数读取响应/当前参数 |
 | `~/run_time_param` | `RunTimeParam` | RAM 运行时参数 |
 | `~/interface_param` | `InterfaceParam` | 对外通信方式配置 |
@@ -284,6 +285,8 @@ ros2 topic echo /ubeacon_driver/location_result     # ROS2
 | `~/z_measurement` | `ZMeasurement` | 输入准确的标签 z 坐标 |
 | `~/map_measurement` | `MapMeasurement` | 输入标签所在地图 |
 | `~/user_data_to_device` | `UserData` | 下发用户自定义数据 |
+| `~/uwb_param_read` | `std_msgs/Empty` | 读取 uwb 射频参数 |
+| `~/uwb_param_write` | `UwbParam` | 写入 uwb 射频参数，重启后生效；须与信标网络一致，否则收不到信标信号 |
 | `~/param_read` | `std_msgs/Empty` | 读取 ROM 工作参数 |
 | `~/param_write` | `Param` | 写入 ROM 工作参数 |
 | `~/run_time_param_read` | `std_msgs/Empty` | 读取 RAM 运行时参数 |

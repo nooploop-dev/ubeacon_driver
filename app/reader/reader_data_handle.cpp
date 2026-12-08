@@ -118,6 +118,18 @@ void on_frame_msg(void *arg, ub_msg_id_t msg_id, const void *msg_payload,
     spdlog::info("{},MSG_FIND: {{duration={}}}", header, data->duration);
     break;
   }
+  case UB_MSG_UWB_PARAM: {
+    auto data = get_data<UBDataUwbParam>(msg_payload, msg_payload_size);
+    spdlog::info("{},MSG_UWB_PARAM: {{chan={},tx_plen={:#04x},rx_pac={},"
+                 "tx_code={},rx_code={},sfd_type={},data_rate={},phr_mode={},"
+                 "phr_rate={},sfd_timeout={},sts_mode={:#04x},sts_len={},"
+                 "pdoa_mode={}}}",
+                 header, data->chan, data->tx_plen, data->rx_pac, data->tx_code,
+                 data->rx_code, data->sfd_type, data->data_rate,
+                 data->phr_mode, data->phr_rate, data->sfd_timeout,
+                 data->sts_mode, data->sts_len, data->pdoa_mode);
+    break;
+  }
   case UB_MSG_PARAM: {
     auto data = get_data<UBDataParam>(msg_payload, msg_payload_size);
     spdlog::info(

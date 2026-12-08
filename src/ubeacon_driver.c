@@ -76,6 +76,10 @@ static int ub_encode_dev_to_user(ub_msg_id_t msg_id, const void *data,
   case UB_MSG_FIND:
     UB_MSG_DATA_ENCODE(UBRawDataFind, ub_data_find_to_raw, UBDataFind);
     break;
+  case UB_MSG_UWB_PARAM:
+    UB_MSG_DATA_ENCODE(UBRawDataUwbParam, ub_data_uwb_param_to_raw,
+                       UBDataUwbParam);
+    break;
   case UB_MSG_ANCHOR_POS:
     UB_MSG_DATA_ENCODE(UBRawDataAnchorPos, ub_data_anchor_pos_to_raw,
                        UBDataAnchorPos);
@@ -172,6 +176,7 @@ static int ub_encode_user_to_dev(ub_msg_id_t msg_id, const void *data,
   int *raw_data_size = &raw_size;
 
   switch (msg_id) {
+  case UB_MSG_READ_UWB_PARAM:
   case UB_MSG_READ_PARAM:
   case UB_MSG_READ_INTERFACE_PARAM:
   case UB_MSG_READ_UART_INTERFACE_PARAM:
@@ -187,6 +192,10 @@ static int ub_encode_user_to_dev(ub_msg_id_t msg_id, const void *data,
     break;
   case UB_MSG_FIND:
     UB_MSG_DATA_ENCODE(UBRawDataFind, ub_data_find_to_raw, UBDataFind);
+    break;
+  case UB_MSG_WRITE_UWB_PARAM:
+    UB_MSG_DATA_ENCODE(UBRawDataUwbParam, ub_data_uwb_param_to_raw,
+                       UBDataUwbParam);
     break;
   case UB_MSG_WRITE_PARAM:
     UB_MSG_DATA_ENCODE(UBRawDataParam, ub_data_param_to_raw, UBDataParam);
@@ -260,6 +269,10 @@ static int ub_decode_dev_to_user(ub_msg_id_t msg_id, const void *payload,
     break;
   case UB_MSG_FIND:
     UB_MSG_DATA_DECODE(UBRawDataFind, ub_data_find_from_raw, UBDataFind);
+    break;
+  case UB_MSG_UWB_PARAM:
+    UB_MSG_DATA_DECODE(UBRawDataUwbParam, ub_data_uwb_param_from_raw,
+                       UBDataUwbParam);
     break;
   case UB_MSG_ANCHOR_POS:
     UB_MSG_DATA_DECODE(UBRawDataAnchorPos, ub_data_anchor_pos_from_raw,
@@ -352,6 +365,7 @@ static int ub_decode_user_to_dev(ub_msg_id_t msg_id, const void *payload,
   int data_size = -1;
 
   switch (msg_id) {
+  case UB_MSG_READ_UWB_PARAM:
   case UB_MSG_READ_PARAM:
   case UB_MSG_READ_INTERFACE_PARAM:
   case UB_MSG_READ_UART_INTERFACE_PARAM:
@@ -367,6 +381,10 @@ static int ub_decode_user_to_dev(ub_msg_id_t msg_id, const void *payload,
     break;
   case UB_MSG_FIND:
     UB_MSG_DATA_DECODE(UBRawDataFind, ub_data_find_from_raw, UBDataFind);
+    break;
+  case UB_MSG_WRITE_UWB_PARAM:
+    UB_MSG_DATA_DECODE(UBRawDataUwbParam, ub_data_uwb_param_from_raw,
+                       UBDataUwbParam);
     break;
   case UB_MSG_WRITE_PARAM:
     UB_MSG_DATA_DECODE(UBRawDataParam, ub_data_param_from_raw, UBDataParam);

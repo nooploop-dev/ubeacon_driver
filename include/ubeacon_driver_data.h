@@ -21,6 +21,10 @@ enum {
   UB_MSG_RESTART = 2, // v^
   UB_MSG_FIND = 3,    // v^
 
+  UB_MSG_READ_UWB_PARAM = 11,                // v
+  UB_MSG_WRITE_UWB_PARAM = 12,               // v
+  UB_MSG_UWB_PARAM = UB_MSG_WRITE_UWB_PARAM, // ^
+
   UB_MSG_ANCHOR_POS = 51,         // ^
   UB_MSG_GLOBAL_TIME_STATUS = 58, // ^
 
@@ -86,6 +90,89 @@ typedef struct {
   // 设备收到后持续对外提示（震动、闪灯）的时间 s
   uint8_t duration;
 } UBDataFind;
+
+// UBDataUwbParam 各字段的取值，数值即 DW3000 驱动的配置码
+enum { UB_UWB_CHANNEL5 = 5, UB_UWB_CHANNEL9 = 9 };
+enum {
+  UB_UWB_TX_PLEN32 = 0x04,
+  UB_UWB_TX_PLEN64 = 0x01,
+  UB_UWB_TX_PLEN72 = 0x07,
+  UB_UWB_TX_PLEN128 = 0x05,
+  UB_UWB_TX_PLEN256 = 0x09,
+  UB_UWB_TX_PLEN512 = 0x0D,
+  UB_UWB_TX_PLEN1024 = 0x02,
+  UB_UWB_TX_PLEN1536 = 0x06,
+  UB_UWB_TX_PLEN2048 = 0x0A,
+  UB_UWB_TX_PLEN4096 = 0x03,
+};
+enum {
+  UB_UWB_RX_PAC8 = 0,
+  UB_UWB_RX_PAC16 = 1,
+  UB_UWB_RX_PAC32 = 2,
+  UB_UWB_RX_PAC4 = 3,
+};
+enum {
+  UB_UWB_SFD_STANDARD = 0,
+  UB_UWB_SFD_DW8BIT = 1,
+  UB_UWB_SFD_DW16BIT = 2,
+  UB_UWB_SFD_IEEE_4Z = 3,
+};
+enum {
+  UB_UWB_BIT_RATE_850K = 0,
+  UB_UWB_BIT_RATE_6M8 = 1,
+  UB_UWB_BIT_RATE_NODATA = 2,
+};
+enum { UB_UWB_PHR_STANDARD = 0, UB_UWB_PHR_EXTENDED = 1 };
+enum { UB_UWB_PHR_RATE_STANDARD = 0, UB_UWB_PHR_RATE_DATA = 1 };
+enum {
+  UB_UWB_STS_MODE_OFF = 0,
+  UB_UWB_STS_MODE_1 = 1,
+  UB_UWB_STS_MODE_2 = 2,
+  UB_UWB_STS_MODE_NODATA = 3,
+  // 可与以上任一模式按位或
+  UB_UWB_STS_MODE_SDC = 0x08,
+};
+enum {
+  UB_UWB_STS_LEN32 = 0,
+  UB_UWB_STS_LEN64 = 1,
+  UB_UWB_STS_LEN128 = 2,
+  UB_UWB_STS_LEN256 = 3,
+  UB_UWB_STS_LEN512 = 4,
+  UB_UWB_STS_LEN1024 = 5,
+  UB_UWB_STS_LEN2048 = 6,
+};
+enum { UB_UWB_PDOA_MODE0 = 0, UB_UWB_PDOA_MODE1 = 1, UB_UWB_PDOA_MODE3 = 3 };
+
+// ROM uwb 射频参数，写入后需重启生效（心跳 need_restart 置位）。
+// 必须与信标网络的射频参数一致，否则标签收不到信标信号。
+// 写入时固件把不在取值范围内的字段换成各字段注释中"非法时"的值。
+typedef struct {
+  // UB_UWB_CHANNEL*，非法时为 9
+  uint8_t chan;
+  // UB_UWB_TX_PLEN*，非法时为 128
+  uint8_t tx_plen;
+  // UB_UWB_RX_PAC*，非法时为 8
+  uint8_t rx_pac;
+  // 发送 / 接收前导码 9~12，非法时为 9
+  uint8_t tx_code;
+  uint8_t rx_code;
+  // UB_UWB_SFD_*，非法时为 DW8BIT
+  uint8_t sfd_type;
+  // UB_UWB_BIT_RATE_*，非法时为 6M8
+  uint8_t data_rate;
+  // UB_UWB_PHR_*，非法时为 STANDARD
+  uint8_t phr_mode;
+  // UB_UWB_PHR_RATE_*，非法时为 STANDARD
+  uint8_t phr_rate;
+  // SFD 检测超时，单位为前导符号数，固件不校验
+  uint16_t sfd_timeout;
+  // UB_UWB_STS_MODE_*，非法时为 OFF
+  uint8_t sts_mode;
+  // UB_UWB_STS_LEN*，非法时为 64
+  uint8_t sts_len;
+  // UB_UWB_PDOA_MODE*，非法时为 MODE0
+  uint8_t pdoa_mode;
+} UBDataUwbParam;
 
 // ROM 工作参数
 typedef struct {

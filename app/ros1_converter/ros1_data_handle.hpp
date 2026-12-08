@@ -22,6 +22,7 @@
 #include <ubeacon_driver/UartInterfaceParam.h>
 #include <ubeacon_driver/UserData.h>
 #include <ubeacon_driver/UwbInterfaceParam.h>
+#include <ubeacon_driver/UwbParam.h>
 #include <ubeacon_driver/ZMeasurement.h>
 
 class Ros1DataHandle {
@@ -42,6 +43,7 @@ private:
   void dispatch(const UBDataAnchorPos &data);
   void dispatch(const UBDataGlobalTimeStatus &data);
   void dispatch(const UBDataUserData &data);
+  void dispatch(const UBDataUwbParam &data);
   void dispatch(const UBDataParam &data);
   void dispatch(const UBDataRunTimeParam &data);
   void dispatch(const UBDataInterfaceParam &data);
@@ -57,6 +59,8 @@ private:
   void on_z_measurement(const ubeacon_driver::ZMeasurement::ConstPtr &msg);
   void on_map_measurement(const ubeacon_driver::MapMeasurement::ConstPtr &msg);
   void on_user_data_to_device(const ubeacon_driver::UserData::ConstPtr &msg);
+  void on_uwb_param_read(const std_msgs::Empty::ConstPtr &msg);
+  void on_uwb_param_write(const ubeacon_driver::UwbParam::ConstPtr &msg);
   void on_param_read(const std_msgs::Empty::ConstPtr &msg);
   void on_param_write(const ubeacon_driver::Param::ConstPtr &msg);
   void on_run_time_param_read(const std_msgs::Empty::ConstPtr &msg);
@@ -79,6 +83,7 @@ private:
   ros::Publisher anchor_pos_pub_;
   ros::Publisher global_time_status_pub_;
   ros::Publisher user_data_from_device_pub_;
+  ros::Publisher uwb_param_pub_;
   ros::Publisher param_pub_;
   ros::Publisher run_time_param_pub_;
   ros::Publisher interface_param_pub_;
@@ -93,6 +98,8 @@ private:
   ros::Subscriber z_measurement_sub_;
   ros::Subscriber map_measurement_sub_;
   ros::Subscriber user_data_to_device_sub_;
+  ros::Subscriber uwb_param_read_sub_;
+  ros::Subscriber uwb_param_write_sub_;
   ros::Subscriber param_read_sub_;
   ros::Subscriber param_write_sub_;
   ros::Subscriber run_time_param_read_sub_;

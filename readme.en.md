@@ -265,6 +265,7 @@ All topics are namespaced under the node name, i.e. `/ubeacon_driver/<topic>`. M
 | `~/anchor_ddoas` | `AnchorDdoas` | Distance differences from the tag to anchor pairs |
 | `~/global_time_status` | `GlobalTimeStatus` | Global time synchronization status |
 | `~/heartbeat` | `Heartbeat` | Device heartbeat/status info |
+| `~/uwb_param` | `UwbParam` | UWB radio parameters |
 | `~/param` | `Param` | ROM parameter read response/current parameters |
 | `~/run_time_param` | `RunTimeParam` | RAM runtime parameters |
 | `~/interface_param` | `InterfaceParam` | Communication interface configuration |
@@ -284,6 +285,8 @@ All topics are namespaced under the node name, i.e. `/ubeacon_driver/<topic>`. M
 | `~/z_measurement` | `ZMeasurement` | Supply an accurate tag z coordinate |
 | `~/map_measurement` | `MapMeasurement` | Supply the map the tag is on |
 | `~/user_data_to_device` | `UserData` | Send user-defined data |
+| `~/uwb_param_read` | `std_msgs/Empty` | Read UWB radio parameters |
+| `~/uwb_param_write` | `UwbParam` | Write UWB radio parameters; takes effect after restart. Must match the anchor network, or the tag receives no anchor signals |
 | `~/param_read` | `std_msgs/Empty` | Read ROM parameters |
 | `~/param_write` | `Param` | Write ROM parameters |
 | `~/run_time_param_read` | `std_msgs/Empty` | Read RAM runtime parameters |

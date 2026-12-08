@@ -22,6 +22,24 @@ TEST_CASE("round trip: find") {
   roundtrip(UB_MSG_FIND, d);
 }
 
+TEST_CASE("round trip: uwb_param") {
+  UBDataUwbParam d{};
+  d.chan = UB_UWB_CHANNEL9;
+  d.tx_plen = UB_UWB_TX_PLEN64;
+  d.rx_pac = UB_UWB_RX_PAC8;
+  d.tx_code = 9;
+  d.rx_code = 10;
+  d.sfd_type = UB_UWB_SFD_IEEE_4Z;
+  d.data_rate = UB_UWB_BIT_RATE_6M8;
+  d.phr_mode = UB_UWB_PHR_STANDARD;
+  d.phr_rate = UB_UWB_PHR_RATE_DATA;
+  d.sfd_timeout = 65;
+  d.sts_mode = UB_UWB_STS_MODE_1 | UB_UWB_STS_MODE_SDC;
+  d.sts_len = UB_UWB_STS_LEN64;
+  d.pdoa_mode = UB_UWB_PDOA_MODE3;
+  roundtrip(UB_MSG_UWB_PARAM, d);
+}
+
 TEST_CASE("round trip: param") {
   UBDataParam d{};
   d.expect_z = 1.2f;
@@ -282,24 +300,69 @@ TEST_CASE("scaling: param z_noise / max_acceleration") {
   REQUIRE(d.max_acceleration[2] == Approx(0.02f));
 }
 
+TEST_CASE("layout: uwb_param wire bytes") {
+  // 标签固件 2.14 的 UwbParam：13 个单字节字段，sfd_timeout 为小端 uint16
+  const std::vector<uint8_t> payload = {
+      9,          // chan
+      0x01,       // tx_plen = 64
+      0,          // rx_pac = 8
+      9,  10,     // tx_code / rx_code
+      3,          // sfd_type = IEEE_4Z
+      1,          // data_rate = 6M8
+      0,  1,      // phr_mode / phr_rate
+      0x41, 0x00, // sfd_timeout = 65
+      0x09,       // sts_mode = MODE_1 | SDC
+      1,          // sts_len = 64
+      3,          // pdoa_mode = MODE3
+  };
+  auto cap = parse_from_dev(make_up_frame(UB_MSG_UWB_PARAM, payload));
+
+  REQUIRE(cap.msgs.size() == 1);
+  const auto &d =
+      *reinterpret_cast<const UBDataUwbParam *>(cap.msgs[0].data.data());
+  REQUIRE(d.chan == UB_UWB_CHANNEL9);
+  REQUIRE(d.tx_plen == UB_UWB_TX_PLEN64);
+  REQUIRE(d.rx_pac == UB_UWB_RX_PAC8);
+  REQUIRE(d.tx_code == 9);
+  REQUIRE(d.rx_code == 10);
+  REQUIRE(d.sfd_type == UB_UWB_SFD_IEEE_4Z);
+  REQUIRE(d.data_rate == UB_UWB_BIT_RATE_6M8);
+  REQUIRE(d.phr_mode == UB_UWB_PHR_STANDARD);
+  REQUIRE(d.phr_rate == UB_UWB_PHR_RATE_DATA);
+  REQUIRE(d.sfd_timeout == 65);
+  REQUIRE(d.sts_mode == (UB_UWB_STS_MODE_1 | UB_UWB_STS_MODE_SDC));
+  REQUIRE(d.sts_len == UB_UWB_STS_LEN64);
+  REQUIRE(d.pdoa_mode == UB_UWB_PDOA_MODE3);
+
+  // 下行写入同样整包 14 字节，避免固件把未覆盖的尾部字段重置为默认值
+  uint8_t frame[UB_FRAME_SIZE_MAX];
+  const int n =
+      ub_prepare_msg_to_dev(UB_MSG_WRITE_UWB_PARAM, &d, frame, sizeof(frame));
+  // 帧头 3 + frame_id 1 + 消息头 2 + payload + 校验 1
+  REQUIRE(n == 3 + 1 + 2 + static_cast<int>(payload.size()) + 1);
+  REQUIRE(std::memcmp(frame + 6, payload.data(), payload.size()) == 0);
+}
+
 // ============================================================
 // 3. 帧层健壮性
 // ============================================================
 
 TEST_CASE("read request has empty payload") {
-  uint8_t frame[UB_FRAME_SIZE_MAX];
-  const int n =
-      ub_prepare_msg_to_dev(UB_MSG_READ_PARAM, nullptr, frame, sizeof(frame));
-  REQUIRE(n > 0);
+  const ub_msg_id_t ids[] = {UB_MSG_READ_PARAM, UB_MSG_READ_UWB_PARAM};
+  for (ub_msg_id_t id : ids) {
+    uint8_t frame[UB_FRAME_SIZE_MAX];
+    const int n = ub_prepare_msg_to_dev(id, nullptr, frame, sizeof(frame));
+    REQUIRE(n > 0);
 
-  Capture cap;
-  UBParserFromUser parser;
-  ub_parser_from_user_init(&parser, on_begin_from_user, on_msg, on_end, &cap);
-  ub_parser_from_user_handle_data(&parser, frame, n);
+    Capture cap;
+    UBParserFromUser parser;
+    ub_parser_from_user_init(&parser, on_begin_from_user, on_msg, on_end, &cap);
+    ub_parser_from_user_handle_data(&parser, frame, n);
 
-  REQUIRE(cap.msgs.size() == 1);
-  REQUIRE(cap.msgs[0].id == UB_MSG_READ_PARAM);
-  REQUIRE(cap.msgs[0].data.empty());
+    REQUIRE(cap.msgs.size() == 1);
+    REQUIRE(cap.msgs[0].id == id);
+    REQUIRE(cap.msgs[0].data.empty());
+  }
 }
 
 TEST_CASE("parser handles byte-by-byte fragmentation") {
