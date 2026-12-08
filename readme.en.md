@@ -340,7 +340,7 @@ cmake -B build && cmake --build build
 ./build/app/monitor/monitor --port /dev/ttyUSB0 --baudrate 115200 --foxglove_port 8765
 ```
 
-Then in Foxglove choose **Open connection → Foxglove WebSocket** and enter `ws://<device-ip>:8765`. Log printing is unchanged; both run side by side.
+Then in Foxglove choose **Open connection → Foxglove WebSocket** and enter `ws://<ip-of-the-computer-running-monitor>:8765` (`ws://localhost:8765` on the same computer). Log printing is unchanged; both run side by side.
 
 | Topic | Type | Purpose |
 | --- | --- | --- |
