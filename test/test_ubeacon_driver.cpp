@@ -639,16 +639,16 @@ struct ExtData {
   int value;
 };
 
-int ext_encode_dev_to_user(ub_msg_id_t msg_id, const void *data, void *raw,
-                           int raw_size_max) {
-  if (msg_id != kExtMsgId || raw_size_max < 2) {
-    return -1;
+void ext_encode_dev_to_user(ub_msg_id_t msg_id, const void *data, void *raw,
+                            int *raw_size) {
+  if (msg_id != kExtMsgId) {
+    return; // 保持 *raw_size 为 -1，表示不认识
   }
   const auto v = static_cast<const ExtData *>(data)->value;
   auto *p = static_cast<uint8_t *>(raw);
   p[0] = static_cast<uint8_t>(v & 0xFF);
   p[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
-  return 2;
+  *raw_size = 2;
 }
 
 int ext_decode_dev_to_user(ub_msg_id_t msg_id, const void *payload,
@@ -720,7 +720,7 @@ TEST_CASE("injection is per direction") {
 TEST_CASE("extend hooks cannot override built-in messages") {
   // 钩子只在内建表未命中时才被调用：内建消息仍走内建实现
   ub_set_encode_dev_to_user_extend(
-      [](ub_msg_id_t, const void *, void *, int) { return 99; });
+      [](ub_msg_id_t, const void *, void *, int *raw_size) { *raw_size = 99; });
   UBDataFind find{};
   find.duration = 7;
   uint8_t frame[UB_FRAME_SIZE_MAX];
